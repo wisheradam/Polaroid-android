@@ -1,4 +1,4 @@
-# Instant Room 0.5.0 for Android
+# InstantRoom for Android
 
 Native Kotlin/Jetpack Compose instant-film camera. The Android project is self-contained in this directory; no iOS files are involved. Android 8.0 (API 26) or later. All camera, film, development, archive, and corkboard features work locally without an account or internet permission.
 
@@ -21,7 +21,9 @@ For connected emulator/device tests:
 
 The debug APK is locally signed for development. It is not a production/Play Store release. Build an unsigned release with `./gradlew :app:assembleRelease` and supply your own secure signing setup for distribution.
 
-## Update notes
+## Historical update notes
+
+The notes below describe the listed versions. For 0.6.0 behavior and QA, see the [product contract](../PRODUCT.md) and [testing contract](../TESTING.md).
 
 Version **0.5.0 (code 5)** adds **Camera Style** in Settings: **Old Fasion** (Black, Ivory / Cream, Dark Olive, Brown / Brass), **Insta Style** (White, Pink, Baby Blue, Mint, Lavender), and **One and Only** (White, Black, Red accent, Cream / Spectrum). The picker includes a live miniature preview. Shell, shutter, flash housing, film bay and app accents adapt immediately; style and color persist. Physical materials retain their selected colors independently from Light/Dark/Follow System appearance. Printed photographs, paper, cork and image colors remain unchanged.
 
@@ -73,17 +75,17 @@ The repository root's `infra/aws/` contains a deployed on-demand CodeBuild/S3/Cl
 
 ## Assets and privacy
 
-All sounds are originally synthesized and dedicated to the public domain under CC0; see `ASSETS.md`. The cork texture, pushpins, film frames, camera body, and chemical masks are drawn procedurally. No Polaroid logos, third-party recordings, or borrowed product photographs are bundled. Product names identify format references only.
+All sounds are originally synthesized and dedicated to the public domain under CC0; see `ASSETS.md`. The cork texture, pushpins, film frames, camera body and chemical masks are drawn procedurally. See [asset status](../DESIGN_SYSTEM.md#cartridge-assets) for bundled Figma artwork.
 
 Room metadata and JPEG files are private internal app data. Gallery saves and shares require a fully developed photo. Uninstalling the app deletes its private archive; export keeps a separate gallery copy. Android backup is disabled to avoid silently sending photographs to device backup services. There are no analytics, subscriptions, ads, or cloud SDK credentials in the APK.
 
-## Design System 1.0 integration
+## Historical Design System 1.0 integration
 
 The One and Only camera and shared semantic typography/palette are documented in
 [the Android design-system handoff](docs/design-system/README.md). This integration
 is awaiting native-device visual review and does not change the release version.
 
-## Insta Style native review build
+## Historical Insta Style native review build
 
 The new pastel Insta Style surface shares the existing camera/film workflow
 with native Old Fashion and One and Only. See the [implementation and review
