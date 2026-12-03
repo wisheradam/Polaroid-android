@@ -1,6 +1,22 @@
 ---
 name: instantroom-release-engineering
-description: 'Build, sign, verify, or prepare an InstantRoom release candidate.'
+description: 'Build, verify, sign, distribute or prepare a specific InstantRoom APK candidate.'
 ---
 
-Use the [release procedure](../../../workflows/release.md) and [build commands](../../../TESTING.md#validate). Compare signing certificates before attempting an upgrade. Check actual CI trigger scope and record the artifact SHA and source SHA separately.
+# release engineering
+
+## Required context
+
+Read [release procedure](../../../workflows/release.md), [Gradle commands](../../../TESTING.md#validate) and the target revision and signing context.
+
+## Procedure
+
+Verify branch/SHA and applicable gates. Build from that revision. Verify package, version, signature certificate and SHA-256. Compare installed and candidate certificates before upgrade. Download the authorized artifact and compare its checksum. Keep binaries out of Git unless repository policy requires them.
+
+## Verification and escalation
+
+Record build and installation results with exact artifact and source checksums. Stop an incompatible upgrade before risking user data. Obtain owner authorization for release, merge or deploy.
+
+## Output
+
+Report artifact link, metadata, compatibility, QA status and blockers.

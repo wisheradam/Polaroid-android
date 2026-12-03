@@ -17,7 +17,7 @@ InstantRoom is a Kotlin/Jetpack Compose Android app in the [Polaroid-android rep
 | Tests, regression or release | [TESTING.md](TESTING.md) |
 | New features or prioritization | [ROADMAP.md](ROADMAP.md) |
 
-For measurement use [METRICS.md](METRICS.md). For customer evidence use [customers/](customers/). Open a matching [workflow](workflows/README.md) or repository [skill](.agents/skills/) only when relevant.
+For measurement use [METRICS.md](METRICS.md). For customer evidence use [customers/](customers/). Open a matching [workflow](workflows/README.md) or repository [skill route](workflows/SKILL_ROUTING.md) only when relevant.
 
 Do not concatenate all project documentation by default. Keep findings and progress short. Put durable decisions in the appropriate repository document so later sessions can retrieve them.
 

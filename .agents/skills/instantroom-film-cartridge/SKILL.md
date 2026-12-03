@@ -1,6 +1,22 @@
 ---
 name: instantroom-film-cartridge
-description: 'Change InstantRoom film profiles, cartridge loading, or exposure accounting.'
+description: 'Change InstantRoom film formats, treatments, manual loading or exposure accounting.'
 ---
 
-Read [film rules](../../../PRODUCT.md#film) and the [cartridge state map](../../../ARCHITECTURE.md#cartridge-state). Trace interrupted closure and duplicate callbacks on the same operation ID. For artwork-only changes, use the [asset contract](../../../DESIGN_SYSTEM.md#cartridge-assets).
+# film cartridge
+
+## Required context
+
+Read [film rules](../../../PRODUCT.md#film), [cartridge ownership](../../../ARCHITECTURE.md#cartridge-state), ManualLoad and the affected loading route.
+
+## Procedure
+
+Check stored stock identifiers and ten-exposure initialization. Trace legal state transitions, cancellation, process restoration and the closing commit. Keep expected-session guards and replay the same operation ID on retry. Compare legacy Old Fashion and Insta Style loading when touching shared rules.
+
+## Verification and escalation
+
+Run ManualLoadingTest and scoped ManualFilmWorkflowTest for durable changes. Confirm an interrupted or duplicate callback cannot refill a cartridge. If a change requires new identifiers or migration, surface compatibility before changing writes.
+
+## Output
+
+Report the affected transitions, commit and recovery evidence, and family coverage.
