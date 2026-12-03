@@ -1,5 +1,7 @@
 # Architecture
 
+This historical handoff describes the baseline of its original change. See the [current contract](../../ARCHITECTURE.md) for 0.6.0.
+
 ## Boundaries
 
 `:core` is pure Kotlin. `:app` is a native Android application whose data, device, imaging, and UI packages form isolated components. `RoomViewModel` owns screen-independent capture coordination. Compose observes Room Flows through lifecycle-aware collection. Dependencies are constructed once by `InstantRoomApp`, without a dependency injection framework. Camera, motion, and feedback boundaries have hardware-independent interfaces (`CapturePort`, `MotionPort`, `FeedbackPort`).

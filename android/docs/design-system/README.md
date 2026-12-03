@@ -1,5 +1,7 @@
 # InstantRoom — Design System 1.0 / Android integration
 
+This historical handoff describes the baseline of its original change. See the [current contract](../../../DESIGN_SYSTEM.md) for 0.6.0.
+
 Design source: [editable Figma system](https://www.figma.com/design/gONY1ZYQbqtWYaf7S5X5HR).
 [Interaction review](https://www.figma.com/proto/gONY1ZYQbqtWYaf7S5X5HR/InstantRoom?node-id=36-3190&starting-point-node-id=36-3190).
 Baseline: InstantRoom 0.5.0, `7cc939015071ecf266ad39478d6c1cce8a5f3423`.
