@@ -49,14 +49,16 @@ import com.instantroom.core.SelfieLightMode
  }
  LaunchedEffect(message) { message?.let{host.showSnackbar(it);vm.clearMessage()} }
  LaunchedEffect(cap) { if(cap.phase==CapturePhase.IDLE && cap.photoId!=null && cap.photoId!=handled) { handled=cap.photoId;selected=cap.photoId;screen="Development" } }
+ val manualLoad by vm.manualLoad.collectAsStateWithLifecycle()
+ val activeScreen = if (manualLoad != null) "Manual Film Loading" else screen
  val context=LocalContext.current
  var pendingSave by remember {mutableStateOf<com.instantroom.data.PhotoEntity?>(null)}
  val storage=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if(ok)pendingSave?.let(vm::save) else vm.message.value="Storage permission is needed on Android 8 and 9 to save to the gallery";pendingSave=null }
  fun navigate(s: String) { if(cap.phase==CapturePhase.IDLE)screen=s }
  BackHandler(cap.phase!=CapturePhase.IDLE){vm.cancelCapture()}
  BackHandler(screen!="Camera" && cap.phase==CapturePhase.IDLE) {screen=if(screen=="Camera Design")"Settings" else "Camera"}
- val lightingActive=screen=="Camera" && resumed && settings.front && cameraState.selectedFront && cameraState.ready
- val analogCamera=screen=="Camera" && settings.cameraStyle in CameraStyle.entries
+ val lightingActive=activeScreen=="Camera" && resumed && settings.front && cameraState.selectedFront && cameraState.ready
+ val analogCamera=activeScreen=="Camera" && settings.cameraStyle in CameraStyle.entries
  val cameraChrome=when(settings.cameraStyle){CameraStyle.OLD_FASION->OldFashionTokens.Chrome;CameraStyle.INSTA_STYLE->cameraFinish(settings.cameraStyle,settings.cameraColor).body;else->AnalogTokens.Chrome}
  val pendingAppearance by vm.pendingAppearance.collectAsStateWithLifecycle()
  val view=LocalView.current
@@ -64,13 +66,14 @@ import com.instantroom.core.SelfieLightMode
  SideEffect { if(!view.isInEditMode)runCatching { WindowCompat.getInsetsController(context.activity().window,view).apply { isAppearanceLightStatusBars=if(analogCamera)settings.cameraStyle==CameraStyle.INSTA_STYLE else !dark;isAppearanceLightNavigationBars=if(analogCamera)settings.cameraStyle==CameraStyle.INSTA_STYLE else !dark } } }
  Box(Modifier.fillMaxSize()) {
  Scaffold(containerColor=if(analogCamera)cameraChrome else MaterialTheme.colorScheme.background,modifier=Modifier.padding(if(lightingActive && settings.selfieLight.edge)settings.edgeWidth.dp else 0.dp),snackbarHost={SnackbarHost(host)},bottomBar={
-  if(!analogCamera && screen in listOf("Camera","Archive","Corkboard","Settings"))NavigationBar(containerColor=Ink) {
+  if(!analogCamera && activeScreen in listOf("Camera","Archive","Corkboard","Settings"))NavigationBar(containerColor=Ink) {
    listOf("Camera" to "◉","Archive" to "▧","Corkboard" to "⌗","Settings" to "⚙").forEach { (name,symbol)->NavigationBarItem(selected=screen==name,onClick={navigate(name)},enabled=cap.phase==CapturePhase.IDLE,icon={Text(symbol)},label={Text(name)}) }
   }
  }) { padding ->
   Box(Modifier.fillMaxSize().padding(padding)) {
-   when(screen) {
-    "Camera"->CameraScreen(vm,cartridge,cap,settings,initialized,{screen="Film Loading"},{navigate("Archive")},{navigate("Settings")})
+   when(activeScreen) {
+    "Camera"->CameraScreen(vm,cartridge,cap,settings,initialized,{if(settings.cameraStyle==CameraStyle.ONE_AND_ONLY) vm.startManualLoad() else screen="Film Loading"},{navigate("Archive")},{navigate("Settings")})
+    "Manual Film Loading"->manualLoad?.let { ManualFilmScreen(vm,it,cartridge,settings,resumed) }
     "Film Loading"->FilmLoadingScreen(vm,cartridge,{screen="Camera"})
     "Archive"->ArchiveScreen(photos,{selected=it;screen="Development"},{vm.recover()},{screen="Corkboard"}){p,target->vm.share(p,target)}
     "Development"-> {

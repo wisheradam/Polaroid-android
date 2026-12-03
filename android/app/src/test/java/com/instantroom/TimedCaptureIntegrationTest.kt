@@ -83,7 +83,14 @@ class TimedCaptureIntegrationTest {
  @Test fun cameraLossAndCameraSwitchGuardApplyDuringCountdown()=runBlocking<Unit>{
   clock.blocked=true;vm.startBooth(false);assertFalse(vm.switchCamera(true,true));assertFalse(vm.settings.value.front);vm.cancelCapture();finish();assertTrue(requests.isEmpty());assertEquals(10,repo.active()!!.remaining)
  }
- @Test fun offRetainsOriginalChargeSequenceWithoutAdditionalTimer()=runBlocking<Unit>{vm.takePicture(false);finish();assertEquals(listOf(650L),requests);assertNotNull(vm.capture.value.photoId)}
+ @Test fun offUsesDefaultChargeSequenceWithoutAdditionalTimer()=runBlocking<Unit>{vm.takePicture(false);finish();assertEquals(listOf(800L),requests);assertNotNull(vm.capture.value.photoId)}
+ @Test fun failedFlashCannotImmediatelyFireAgain()=runBlocking<Unit>{
+  failAt=1
+  vm.takePicture(true);finish()
+  vm.takePicture(true);finish()
+  assertEquals(listOf(800L,2000L),requests)
+  assertEquals(9,repo.active()!!.remaining)
+ }
  @Test fun insufficientFilmCannotStartBoothOrReloadAutomatically()=runBlocking<Unit>{val id=repo.active()!!.id;repeat(7){db.dao().consume(id)};vm.startBooth(false);finish();assertTrue(requests.isEmpty());assertEquals(id,repo.active()!!.id);assertEquals(3,repo.active()!!.remaining);assertTrue(vm.message.value!!.contains("four exposures"))}
  @Test fun cancellingFourthCaptureStillRetainsFourShotsAndOneComposite()=runBlocking<Unit>{cancelAt=4;vm.startBooth(false);finish();assertEquals(4,requests.size);assertEquals(6,repo.active()!!.remaining);assertEquals(5,repo.photos.first().size);assertEquals(0f,repo.photos.first().single{it.boothLayout.isNotEmpty()}.progress,0f);assertEquals(0,events.count{it=="eject"})}
 }

@@ -34,8 +34,67 @@ class RoomViewModel @JvmOverloads constructor(application: Application,
  private val developmentHaptics=DevelopmentHaptics()
  private var recoveryJob: Job?=null
  private var captureJob: Job?=null
+ private var nextFlashStartMs = 0L
  val pendingAppearance=MutableStateFlow<CameraAppearance?>(null)
  private var filmLoadingPhase=LoadingPhase.CLOSED
+ private val loadingPreferences = application.getSharedPreferences("manual-film-load", 0)
+ private val _manualLoad = MutableStateFlow(ManualLoad.decode(loadingPreferences.getString("session", null)))
+ val manualLoad = _manualLoad.asStateFlow()
+ private var loadingCommit: Job? = null
+
+ fun startManualLoad(): Boolean {
+  if (!initialized.value || capture.value.phase != CapturePhase.IDLE || repo.captureLock.isLocked) return false
+  if (_manualLoad.value != null) return true
+  return saveManualLoad(ManualLoad(UUID.randomUUID().toString()))
+ }
+
+ private fun saveManualLoad(next: ManualLoad?): Boolean {
+  if (!loadingPreferences.edit().putString("session", next?.encode()).commit()) {
+   message.value = "Could not save the film loading step. Please retry."
+   return false
+  }
+  _manualLoad.value = next
+  if (next == null) applyPendingAppearanceIfSafe()
+  return true
+ }
+
+ fun advanceManualLoad(expected: ManualLoad) {
+  if (_manualLoad.value != expected || expected.stage in setOf(ManualStage.SELECT, ManualStage.CLOSING)) return
+  val next = expected.advance()
+  if (saveManualLoad(next) && foreground) feedbackPort.filmStep(next.stage)
+ }
+
+ fun selectManualFilm(expected: ManualLoad, stock: FilmStock) {
+  if (_manualLoad.value == expected && expected.stage == ManualStage.SELECT) saveManualLoad(expected.select(stock))
+ }
+
+ fun reviseManualLoad(expected: ManualLoad) {
+  if (_manualLoad.value != expected) return
+  when {
+   expected.stage.isUnboxing -> saveManualLoad(expected.chooseAgain())
+   expected.stage == ManualStage.PARTIAL_INSERTION -> saveManualLoad(expected.realign())
+  }
+ }
+
+ fun cancelManualLoad(expected: ManualLoad) {
+  if (_manualLoad.value == expected && expected.stage != ManualStage.CLOSING) saveManualLoad(null)
+ }
+
+ fun completeManualLoad(expected: ManualLoad) {
+  if (expected.stage != ManualStage.CLOSING || _manualLoad.value != expected || loadingCommit?.isActive == true) return
+  val stock = requireNotNull(expected.stock)
+  loadingCommit = viewModelScope.launch {
+   try {
+    repo.replace(stock.format, stock.appearance, expected.operationId)
+    cartridge.first { it?.id == expected.operationId }
+    if (saveManualLoad(null) && foreground) feedbackPort.filmStep(ManualStage.CLOSING)
+   } catch (error: CancellationException) {
+    throw error
+   } catch (error: Exception) {
+    message.value = "Film could not be loaded. Try closing the compartment again."
+   }
+  }
+ }
  init { recover();viewModelScope.launch {capture.collect{if(it.phase==CapturePhase.IDLE)applyPendingAppearanceIfSafe()}} }
  fun recover() {
   if(recoveryJob?.isActive==true || repo.captureLock.isLocked)return
@@ -48,7 +107,7 @@ class RoomViewModel @JvmOverloads constructor(application: Application,
  fun startBooth(flash: Boolean) = beginCapture(flash,true)
  fun cancelCapture() {captureJob?.cancel()}
  private fun beginCapture(flash: Boolean, booth: Boolean) {
-  if(filmLoadingPhase!=LoadingPhase.CLOSED || !initialized.value || !repo.captureLock.tryLock())return
+  if(_manualLoad.value!=null || filmLoadingPhase!=LoadingPhase.CLOSED || !initialized.value || !repo.captureLock.tryLock())return
   val config=settings.value
   capture.value=CaptureUi(CapturePhase.COUNTDOWN,booth=booth)
   captureJob=viewModelScope.launch {
@@ -66,13 +125,20 @@ class RoomViewModel @JvmOverloads constructor(application: Application,
       if(left>0 && foreground && !charging)feedbackPort.countdown(left<=3)
      },charge={capture.value=capture.value.copy(phase=CapturePhase.CHARGING);if(foreground)feedbackPort.charge(config.chargeMs)}
     ) { index->
+     val frontFlash = config.front && config.selfieLight.screenFlash
+     val flashes = frontFlash || (flash && !config.front && cameraPort.hasFlash)
+     if (flashes) {
+      val cooldown = nextFlashStartMs - captureClock.nowMs()
+      if (cooldown > 0) captureClock.sleep(cooldown)
+     }
      currentCoroutineContext().ensureActive()
      capture.value=capture.value.copy(phase=CapturePhase.CAPTURING,countdown=0,shutterFired=false)
      // Never discard a successful camera result because Cancel/Pause arrived mid-capture.
      withContext(NonCancellable) {
       val id=session?.let{"${it.id}-$index"} ?: UUID.randomUUID().toString()
       repo.prepareCapture(id,cart,session?.id.orEmpty(),if(booth)index else -1)
-      try {cameraPort.captureWithLighting(repo.originalFile(id),flash,config.front && config.selfieLight.screenFlash){capture.value=capture.value.copy(shutterFired=true);if(foreground)feedbackPort.shutter()}}
+      if (flashes) nextFlashStartMs = captureClock.nowMs() + 1_200L
+      try {cameraPort.captureWithLighting(repo.originalFile(id),flash,frontFlash){capture.value=capture.value.copy(shutterFired=true);if(foreground)feedbackPort.shutter()}}
       catch(e:Exception){repo.abandonCapture(id);throw e}
       saved=repo.commitCapture(id,cart)
       if(booth) {
@@ -155,7 +221,7 @@ class RoomViewModel @JvmOverloads constructor(application: Application,
  fun cancelPendingAppearance() {pendingAppearance.value=null}
  private fun applyPendingAppearanceIfSafe(): Boolean {
   val requested=pendingAppearance.value ?: return true
-  if(!AppearanceSwitchPolicy.canApply(capture.value.phase,filmLoadingPhase,repo.captureLock.isLocked))return false
+  if(_manualLoad.value!=null || !AppearanceSwitchPolicy.canApply(capture.value.phase,filmLoadingPhase,repo.captureLock.isLocked))return false
   applySettings(settings.value.copy(cameraStyle=requested.style,cameraColor=requested.color))
   pendingAppearance.value=null
   return true

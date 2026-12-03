@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 data class Settings(
  val sound: Boolean = true, val haptics: Boolean = true, val accessible: Boolean = false,
- val threshold: Float = 6.5f, val chargeMs: Long = 650, val lowMemory: Boolean = false,
+ val threshold: Float = 6.5f, val chargeMs: Long = 800, val lowMemory: Boolean = false,
  val front: Boolean = false, val imperfections: Boolean = true,
  val theme: ThemeMode = ThemeMode.SYSTEM, val selfieLight: SelfieLightMode = SelfieLightMode.OFF,
  val edgeWidth: Float = 16f, val edgeBrightness: Float = .85f, val lightTone: LightTone = LightTone.WARM,
@@ -24,7 +24,7 @@ class Preferences(context: Context) {
  private val initialStyle=enum("cameraStyle",CameraStyle.ONE_AND_ONLY)
  val state=MutableStateFlow(Settings(
   p.getBoolean("sound",true),p.getBoolean("haptics",true),p.getBoolean("accessible",false),
-  p.getFloat("threshold",6.5f),p.getLong("charge",650),p.getBoolean("low",false),
+  p.getFloat("threshold",6.5f),p.getLong("charge",800),p.getBoolean("low",false),
   p.getBoolean("front",false),p.getBoolean("imperfections",true),initialTheme,
   enum("selfieLight",SelfieLightMode.OFF),p.getFloat("edgeWidth",16f).coerceIn(8f,32f),
   p.getFloat("edgeBrightness",.85f).coerceIn(.35f,1f),enum("lightTone",LightTone.WARM),enum("timer",SelfTimer.OFF),enum("boothLayout",BoothLayout.GRID),

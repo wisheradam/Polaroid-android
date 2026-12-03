@@ -91,7 +91,7 @@ import kotlin.math.sqrt
        onSwitch,Modifier.align(Alignment.TopEnd).offset((-26).dp,upper*switchRatio),dark=true)
      }
     }
-    LowerHousing(geometry,booth,!busy,onGallery,{boothOpen=true},onSettings,Modifier.offset(y=upper))
+    LowerHousing(geometry,booth,!busy,onGallery,{boothOpen=true},onSettings,Modifier.offset(y=upper),initialized,onLoad)
     if(cap.phase==CapturePhase.EJECTING) {
      // The same normalized 1800 ms clock drives the real motor/audio/haptic sequence.
      val aspect=photo?.geometry?.aspect ?: FilmFormat.CLASSIC.aspect
@@ -213,10 +213,15 @@ import kotlin.math.sqrt
  }
 }
 
-@Composable private fun LowerHousing(g: AnalogLayout,booth: Boolean,enabled: Boolean,gallery: ()->Unit,photoBooth: ()->Unit,settings: ()->Unit,modifier: Modifier) {
+@Composable private fun LowerHousing(g: AnalogLayout,booth: Boolean,enabled: Boolean,gallery: ()->Unit,photoBooth: ()->Unit,settings: ()->Unit,modifier: Modifier,initialized: Boolean,onLoad: ()->Unit) {
  Column(modifier.width(g.width.dp).height(g.lowerHeight.dp).clip(RoundedCornerShape(bottomStart=6.dp,bottomEnd=6.dp))
   .background(Brush.verticalGradient(listOf(Color(0xFF343536),Color(0xFF202122)))).padding(horizontal=16.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-  Text("InstantRoom",Modifier.padding(top=12.dp,bottom=18.dp),color=AnalogTokens.Paper,fontWeight=FontWeight.Bold,fontStyle=FontStyle.Italic,fontSize=24.sp,lineHeight=30.sp)
+  Box(Modifier.fillMaxWidth()) {
+   Text("InstantRoom",Modifier.align(Alignment.Center).padding(top=12.dp,bottom=18.dp),color=AnalogTokens.Paper,fontWeight=FontWeight.Bold,fontStyle=FontStyle.Italic,fontSize=24.sp,lineHeight=30.sp)
+   if (LocalDensity.current.fontScale <= 1.4f && g.width >= 330f) {
+    FilmReleaseControl(Modifier.align(Alignment.CenterEnd), enabled && initialized, onLoad)
+   }
+  }
   Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF0C0D0E)).padding(8.dp)) {
    Box(Modifier.fillMaxWidth().height(17.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(AnalogTokens.Metal,Color(0xFF444645)))))
   }

@@ -8,7 +8,7 @@ import com.instantroom.core.*
 import com.instantroom.data.Preferences
 
 /** Original synthesized PCM assets. No boot-time playback. */
-class Feedback(context: Context, private val prefs: Preferences) : FeedbackPort {
+class Feedback(private val context: Context, private val prefs: Preferences) : FeedbackPort {
  private val pool=SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
  private val loaded=mutableSetOf<Int>()
  private val streams=mutableListOf<Int>()
@@ -32,6 +32,25 @@ class Feedback(context: Context, private val prefs: Preferences) : FeedbackPort 
  override fun countdown(finalSeconds: Boolean) {exclusive(tick,if(finalSeconds)1.4f else 1f)}
  override fun exposed() {pulse(14,28)}
  override fun controlClick() {pulse(if(vibrator.hasAmplitudeControl())10 else 8,24)}
+ private fun filmPulse(duration: Long, amplitude: Int) {
+  val enabled = android.provider.Settings.System.getInt(
+   context.contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1
+  ) != 0
+  if (enabled) pulse(duration, amplitude)
+ }
+ override fun filmStep(stage: ManualStage) {
+  when (stage) {
+   ManualStage.UNLOCKED, ManualStage.OPEN, ManualStage.SELECT, ManualStage.PARTIAL_INSERTION -> {
+    exclusive(tick, 0.85f)
+    filmPulse(10, 24)
+   }
+   ManualStage.SEATED, ManualStage.CLOSING -> {
+    exclusive(pin)
+    filmPulse(15, 32)
+   }
+   else -> Unit
+  }
+ }
  override fun eject() {
   play(motor)
   if(prefs.state.value.haptics && vibrator.hasVibrator()) {

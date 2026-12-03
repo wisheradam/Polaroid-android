@@ -72,10 +72,12 @@ class PhotoRepository(private val context: Context, private val db: InstantDatab
   val path = if(p.boothLayout.isEmpty())processor.process(p) else BoothRenderer(context).render(dao.sources(p.boothSessionId),BoothLayout.valueOf(p.boothLayout),p.id)
   dao.processed(p.id, path)
  }
- suspend fun replace(format: FilmFormat, appearance: Appearance) = captureLock.withLock {
+ suspend fun replace(format: FilmFormat, appearance: Appearance, operationId: String = UUID.randomUUID().toString()) = captureLock.withLock {
   db.withTransaction {
-   dao.deactivate()
-   dao.insertCartridge(CartridgeEntity(UUID.randomUUID().toString(), format.name, appearance.name))
+   if (dao.active()?.id != operationId) {
+    dao.deactivate()
+    dao.insertCartridge(CartridgeEntity(operationId, format.name, appearance.name))
+   }
   }
  }
  suspend fun startBooth(layout: BoothLayout, cart: CartridgeEntity): BoothSessionEntity {
